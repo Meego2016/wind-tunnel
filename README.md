@@ -27,6 +27,8 @@ iPhone / iPad 当前通过网页方式上线，无需签名或 Mac：
 
 ## 发布包
 
+下载页：**https://github.com/Meego2016/wind-tunnel/releases/latest**
+
 GitHub Releases 附带：
 
 - `wind-tunnel-web-v<version>.zip`：可直接托管的 Web/PWA 静态站点包（含 `manifest.webmanifest`、`sw.js` 与图标）
