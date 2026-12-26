@@ -1,6 +1,8 @@
 # 风洞实验室 · 交互式风洞模拟器
 
-基于 D2Q9 格子玻尔兹曼方法（LBM）的二维可视化风洞。同一套原生 HTML / CSS / JavaScript 核心同时服务 Web、Windows 桌面（Electron）、Android 与 iOS（Capacitor），Web 端无第三方依赖、可离线打开。
+基于 D2Q9 格子玻尔兹曼方法（LBM）的二维可视化风洞。同一套原生 HTML / CSS / JavaScript 核心同时服务 Web / PWA（含 iOS 主屏幕）、Windows 桌面（Electron）、Android 与 iOS（Capacitor），Web 端无第三方依赖、可离线打开。
+
+**在线使用：https://meego2016.github.io/wind-tunnel/**
 
 ## 功能
 
@@ -9,6 +11,29 @@
 - 速度热力图与 15 条烟流示踪线
 - 风速 8–36 m/s；实时估算升力系数 `C_L` 与阻力系数 `C_D`
 - 暂停 / 继续（空格）、重置流场、移动端自适应布局
+- PWA：可添加到 iOS 主屏幕全屏运行，Service Worker 缓存核心资源供离线使用
+
+## 在线版与 iOS（PWA）
+
+在线地址：**https://meego2016.github.io/wind-tunnel/**（GitHub Pages，由 `main` 分支根目录静态发布）。
+
+iPhone / iPad 当前通过网页方式上线，无需签名或 Mac：
+
+1. 使用 Safari 打开上面的链接；
+2. 点击「分享」→「添加到主屏幕」；
+3. 从主屏幕图标启动后以独立全屏窗口运行，状态栏与应用背景融合，断网后也能从缓存加载。
+
+新增部署步骤：在仓库 Settings → Pages 中确认 Source 为 `main` 分支的 `/ (root)`；根目录 `.nojekyll` 让 Pages 直接按静态文件发布。修改网页资源后，若需刷新缓存，请递增 `sw.js` 中的 `CACHE` 版本号。
+
+## 发布包
+
+GitHub Releases 附带：
+
+- `wind-tunnel-web-v<version>.zip`：可直接托管的 Web/PWA 静态站点包（含 `manifest.webmanifest`、`sw.js` 与图标）
+- `wind-tunnel-desktop-win32-x64-v<version>.zip`：Windows x64 桌面版，解压后运行 `WindTunnel.exe`
+- GitHub 自动生成的源码 zip / tar.gz
+
+Android APK 与原生 iOS 包需在对应原生工具链中构建（见下文），当前 release 不包含。
 
 ## Web 版
 
@@ -57,9 +82,9 @@ cd android
 
 APK 输出：`android/app/build/outputs/apk/debug/app-debug.apk`。
 
-## iOS 版（Capacitor）
+## iOS 原生工程（后续）
 
-`ios/` 是通过 `cap add ios` 生成的 Capacitor 9 Xcode 工程（最低 iOS 16，使用 Swift Package Manager），需要 macOS + Xcode 完成同步、构建与签名。Windows 上 `cap sync ios` 会因无法创建符号链接而失败。
+当前 iOS 通过上面的 PWA 方式上线。`ios/` 保留 Capacitor 9 的 Xcode 工程（最低 iOS 16，使用 Swift Package Manager），供后续打包原生 IPA 或上架 App Store 使用，需要 macOS + Xcode。Windows 上 `cap sync ios` 会因无法创建符号链接而失败。
 
 ```bash
 npm install
@@ -70,8 +95,8 @@ npm run ios    # macOS：同步 Web 资源并打开 Xcode
 
 ## 项目结构
 
-- 根目录 `index.html`、`styles.css`、`app.js`、`solver.js`：Web 核心，也是各平台的唯一代码源
-- `assets/`：应用图标（SVG / PNG / ICO）
+- 根目录 `index.html`、`styles.css`、`app.js`、`solver.js`：Web 核心，也是各平台的唯一代码源，同时直接作为 GitHub Pages 站点
+- `manifest.webmanifest`、`sw.js`、`.nojekyll`、`assets/`：PWA 配置、离线缓存、应用图标（含 180 / 192 / 512 尺寸）
 - `scripts/prepare-web.mjs`：把 Web 核心复制到 `www/`（Electron 与 Capacitor 共用）
 - `desktop/main.cjs`：Electron 主进程
 - `android/`、`ios/`：Capacitor 原生工程

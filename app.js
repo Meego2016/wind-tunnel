@@ -511,10 +511,21 @@
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
   }
 
+  // 仅 HTTPS 网页（GitHub Pages / 本地调试）注册离线缓存；Electron file:// 与 Capacitor 原生壳跳过。
+  function registerServiceWorker() {
+    const nativeShell = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (nativeShell || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || local)) return;
+    const start = function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start);
+  }
+
   bindEvents();
   updateStaticUI();
   resetSim();
   resize();
+  registerServiceWorker();
   last = performance.now();
   requestAnimationFrame(frame);
 })();

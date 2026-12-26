@@ -1,0 +1,32 @@
+{
+  "name": "风洞实验室 · 交互式风洞模拟器",
+  "short_name": "风洞实验室",
+  "description": "基于 D2Q9 格子玻尔兹曼方法的二维风洞模拟器，支持烟流示踪与实时升阻力读数。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070c12",
+  "theme_color": "#070c12",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

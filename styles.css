@@ -24,6 +24,7 @@
 
 html {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -47,8 +48,12 @@ body {
   flex-direction: column;
   width: min(100%, 1480px);
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 26px clamp(16px, 3vw, 36px) 20px;
+  padding-top: calc(26px + env(safe-area-inset-top, 0px));
+  padding-right: calc(clamp(16px, 3vw, 36px) + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(clamp(16px, 3vw, 36px) + env(safe-area-inset-left, 0px));
 }
 
 .topbar {
@@ -781,7 +786,10 @@ kbd {
 
 @media (max-width: 640px) {
   .app {
-    padding: 16px 12px 16px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .topbar {

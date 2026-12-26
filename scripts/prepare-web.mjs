@@ -8,7 +8,7 @@ const out = join(root, 'www');
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const file of ['index.html', 'styles.css', 'app.js', 'solver.js']) {
+for (const file of ['index.html', 'styles.css', 'app.js', 'solver.js', 'manifest.webmanifest', 'sw.js']) {
   cpSync(join(root, file), join(out, file));
 }
 cpSync(join(root, 'assets'), join(out, 'assets'), { recursive: true });
