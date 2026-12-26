@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c12">
+  <meta name="description" content="基于格子玻尔兹曼方法的交互式风洞气流可视化模拟器">
+  <title>风洞实验室 · 交互式风洞模拟器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b141f'/%3E%3Cpath d='M6 11h13a4 4 0 1 0-3.6-5.4M6 16h17a3.6 3.6 0 1 1-3.3 5M6 21h10a3 3 0 1 1-2.8 4' fill='none' stroke='%23ffb454' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 8h10.5a2.75 2.75 0 1 0-2.6-3.6"/>
+            <path d="M3 12h15a2.5 2.5 0 1 1-2.3 3.4"/>
+            <path d="M3 16h8.5a2.25 2.25 0 1 1-2.1 3"/>
+          </svg>
+        </span>
+        <div>
+          <p class="eyebrow">Interactive Wind Tunnel</p>
+          <h1>风洞实验室</h1>
+        </div>
+      </div>
+      <p class="topbar-note">二维气流 · 实时 LBM 解算 · 烟流可视化</p>
+    </header>
+
+    <section class="workspace">
+      <section class="stage-card" aria-label="风洞测试段">
+        <div class="stage-frame">
+          <canvas id="tunnel" role="img" aria-label="风洞测试段：气流自左向右流动，底色表示流速，白色细线为烟流示踪轨迹"></canvas>
+          <div class="overlay overlay-top">
+            <span class="chip chip-live" id="chipLive"><i class="live-dot" aria-hidden="true"></i><span id="runState">实时解算</span></span>
+            <span class="chip chip-ghost" id="flowChip">来流 24 m/s</span>
+          </div>
+          <div class="overlay overlay-bottom">
+            <div class="legend" aria-hidden="true">
+              <span class="legend-label">流速</span>
+              <span class="legend-end">低</span>
+              <span class="legend-bar"></span>
+              <span class="legend-end">高</span>
+            </div>
+            <span class="hint">白线为烟流示踪</span>
+          </div>
+        </div>
+        <div class="stage-meta">
+          <div class="meta-item">
+            <span class="meta-label">测试模型</span>
+            <strong id="metaObject">NACA 2412 翼型</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">攻角</span>
+            <strong id="metaAngle">+6°</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">来流风速</span>
+            <strong id="metaSpeed">24 m/s</strong>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="风洞控制面板">
+        <section class="group">
+          <div class="group-head">
+            <h2>测试模型</h2>
+            <span class="group-index">01</span>
+          </div>
+          <div class="models" role="group" aria-label="选择测试模型">
+            <button class="model-btn" type="button" data-shape="airfoil" aria-pressed="true">
+              <svg viewBox="0 0 40 24" aria-hidden="true" focusable="false"><path d="M3 15.6C8.4 7 22.6 5.4 37 14.8c-10 3-22.8 3.4-34 .8Z"/></svg>
+              <span>翼型</span>
+            </button>
+            <button class="model-btn" type="button" data-shape="cylinder" aria-pressed="false">
+              <svg viewBox="0 0 40 24" aria-hidden="true" focusable="false"><circle cx="20" cy="12" r="7.6"/></svg>
+              <span>圆柱</span>
+            </button>
+            <button class="model-btn" type="button" data-shape="square" aria-pressed="false">
+              <svg viewBox="0 0 40 24" aria-hidden="true" focusable="false"><rect x="12.4" y="4.4" width="15.2" height="15.2" rx="1.6"/></svg>
+              <span>方形</span>
+            </button>
+            <button class="model-btn" type="button" data-shape="car" aria-pressed="false">
+              <svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
+                <path d="M4.2 15.4v-2.2l4.6-1.1 3.5-4.3h9.9l4 4.1 5.2 1.4v2.1"/>
+                <circle cx="12.2" cy="15.8" r="2.7"/>
+                <circle cx="27.6" cy="15.8" r="2.7"/>
+                <path d="M15 15.7h9.8"/>
+              </svg>
+              <span>汽车</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head">
+            <h2>来流条件</h2>
+            <span class="group-index">02</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="speed">风速</label>
+              <output id="speedOut" for="speed">24 m/s</output>
+            </div>
+            <input class="range" id="speed" type="range" min="8" max="36" step="1" value="24" autocomplete="off">
+            <div class="range-scale" aria-hidden="true"><span>8</span><span>36 m/s</span></div>
+          </div>
+          <div class="slider-row" id="aoaRow">
+            <div class="slider-head">
+              <label for="aoa">攻角 <em id="aoaNote">仅翼型</em></label>
+              <output id="aoaOut" for="aoa">+6°</output>
+            </div>
+            <input class="range" id="aoa" type="range" min="-8" max="16" step="1" value="6" autocomplete="off">
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head">
+            <h2>气动读数</h2>
+            <span class="group-index">实时估算</span>
+          </div>
+          <div class="readouts">
+            <div class="readout">
+              <div class="readout-top"><span>升力系数</span><span class="symbol">C<sub>L</sub></span></div>
+              <div class="readout-value" id="clValue">+0.00</div>
+              <div class="lift-track" aria-hidden="true">
+                <span class="lift-zero"></span>
+                <span class="lift-marker" id="clMarker"></span>
+              </div>
+              <div class="readout-foot" aria-hidden="true"><span>向下</span><span>向上</span></div>
+            </div>
+            <div class="readout">
+              <div class="readout-top"><span>阻力系数</span><span class="symbol">C<sub>D</sub></span></div>
+              <div class="readout-value" id="cdValue">0.00</div>
+              <div class="drag-track" aria-hidden="true"><span id="cdBar"></span></div>
+              <div class="readout-foot" aria-hidden="true"><span>0</span><span>3.0</span></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="toggleBtn" type="button">
+            <svg class="icon icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+              <rect x="3.2" y="2.6" width="3.2" height="10.8" rx="1"/>
+              <rect x="9.6" y="2.6" width="3.2" height="10.8" rx="1"/>
+            </svg>
+            <svg class="icon icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+              <path d="M4.8 2.8 12.6 8l-7.8 5.2V2.8Z"/>
+            </svg>
+            <span id="toggleText">暂停模拟</span>
+          </button>
+          <button class="btn btn-ghost" id="resetBtn" type="button">
+            <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.6"/>
+              <path d="M13.4 2.6v3.7h-3.7"/>
+            </svg>
+            <span>重置流场</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="foot">
+      <p>基于 D2Q9 格子玻尔兹曼方法的二维定性演示；升阻力系数为实时估算，非工程定标数据。</p>
+      <p class="foot-shortcut"><kbd>空格</kbd> 暂停 / 继续</p>
+    </footer>
+  </main>
+  <script src="solver.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
