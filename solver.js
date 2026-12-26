@@ -23,8 +23,9 @@
   const PIVOT_Y = 50;
   const WIND_MIN = 8;
   const WIND_MAX = 36;
-  const SHAPES = ['airfoil', 'cylinder', 'square', 'car'];
-  const REF_LENGTH = { airfoil: 64, cylinder: 18, square: 22, car: 26 };
+  const ANGLE_SHAPES = ['airfoil', 'plate'];
+  const SHAPES = ['airfoil', 'plate', 'ellipse', 'teardrop', 'cylinder', 'square', 'diamond', 'car'];
+  const REF_LENGTH = { airfoil: 64, plate: 46, ellipse: 54, teardrop: 58, cylinder: 18, square: 22, diamond: 30, car: 26 };
 
   // shortcut: 零梯度出口 + 二维层流级网格，只做定性演示；工程定标需更细网格与湍流模型。
   function latticeSpeed(windMs) {
@@ -56,9 +57,39 @@
     return upper.concat(lower.reverse().slice(1, -1));
   }
 
+  // 圆鼻、尖尾的对称水滴：上下各一条三次贝塞尔曲线，弦长 58 格。
+  function teardropPoints() {
+    const nose = -25, tail = 33, top = [], bottom = [];
+    const n = 20;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, u = 1 - t;
+      const b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
+      const x = (b0 + b1) * nose + b2 * 12 + b3 * tail;
+      const y = -(18 * b1 + 17 * b2);
+      top.push([PIVOT_X + x, PIVOT_Y + y]);
+      bottom.push([PIVOT_X + x, PIVOT_Y - y]);
+    }
+    return top.concat(bottom.reverse().slice(1, -1));
+  }
+
   function geometryPrimitives(shape, angleDeg) {
     if (shape === 'airfoil') {
       return [{ type: 'poly', points: airfoilPoints(angleDeg), tone: 'body' }];
+    }
+    if (shape === 'plate') {
+      const half = REF_LENGTH.plate / 2, thick = 2.5;
+      const corners = [[-half, -thick], [half, -thick], [half, thick], [-half, thick]];
+      const points = corners.map(function (p) {
+        const r = rotate(p[0], p[1], angleDeg);
+        return [PIVOT_X + r[0], PIVOT_Y + r[1]];
+      });
+      return [{ type: 'poly', points: points, tone: 'body' }];
+    }
+    if (shape === 'ellipse') {
+      return [{ type: 'ellipse', cx: PIVOT_X, cy: PIVOT_Y, rx: REF_LENGTH.ellipse / 2, ry: 11, tone: 'body' }];
+    }
+    if (shape === 'teardrop') {
+      return [{ type: 'poly', points: teardropPoints(), tone: 'body' }];
     }
     if (shape === 'cylinder') {
       return [{ type: 'circle', cx: PIVOT_X, cy: PIVOT_Y, r: REF_LENGTH.cylinder / 2, tone: 'body' }];
@@ -68,6 +99,12 @@
       return [{
         type: 'poly', tone: 'body',
         points: [[PIVOT_X - h, PIVOT_Y - h], [PIVOT_X + h, PIVOT_Y - h], [PIVOT_X + h, PIVOT_Y + h], [PIVOT_X - h, PIVOT_Y + h]],
+      }];
+    }
+    if (shape === 'diamond') {
+      return [{
+        type: 'poly', tone: 'body',
+        points: [[PIVOT_X - 24, PIVOT_Y], [PIVOT_X, PIVOT_Y - 15], [PIVOT_X + 24, PIVOT_Y], [PIVOT_X, PIVOT_Y + 15]],
       }];
     }
     const body = [[-29, 8.5], [-29.5, 4], [-27, 0], [-21, -1.5], [-14, -10], [-9, -12], [2, -12], [10, -7.5], [18, -3], [25, -2], [29.5, 2], [29.5, 7], [23, 9], [-23, 9]]
@@ -83,6 +120,10 @@
     if (prim.type === 'circle') {
       const dx = px - prim.cx, dy = py - prim.cy;
       return dx * dx + dy * dy <= prim.r * prim.r;
+    }
+    if (prim.type === 'ellipse') {
+      const dx = (px - prim.cx) / prim.rx, dy = (py - prim.cy) / prim.ry;
+      return dx * dx + dy * dy <= 1;
     }
     const pts = prim.points;
     let inside = false;
@@ -111,7 +152,7 @@
 
   function createGeometry(shape, angleDeg) {
     if (SHAPES.indexOf(shape) === -1) throw new Error('unknown shape: ' + shape);
-    const angle = shape === 'airfoil' ? Number(angleDeg) || 0 : 0;
+    const angle = ANGLE_SHAPES.indexOf(shape) !== -1 ? Number(angleDeg) || 0 : 0;
     const primitives = geometryPrimitives(shape, angle);
     const mask = new Uint8Array(CELLS);
     for (let y = 1; y < NY - 1; y++) {
@@ -292,7 +333,7 @@
 
   return {
     NX: NX, NY: NY, WALL: WALL, BODY: BODY, TAU: TAU, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
-    WIND_MIN: WIND_MIN, WIND_MAX: WIND_MAX, SHAPES: SHAPES, REF_LENGTH: REF_LENGTH,
+    WIND_MIN: WIND_MIN, WIND_MAX: WIND_MAX, SHAPES: SHAPES, ANGLE_SHAPES: ANGLE_SHAPES, REF_LENGTH: REF_LENGTH,
     latticeSpeed: latticeSpeed, createGeometry: createGeometry, insidePrimitive: insidePrimitive,
     createSimulation: createSimulation, configure: configure, step: step, sampleVelocity: sampleVelocity,
   };

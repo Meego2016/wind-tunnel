@@ -1,0 +1,20 @@
+node_modules/
+www/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Capacitor copies the built web assets into native projects
+android/app/src/main/assets/public/
+ios/App/App/public/
+ios/App/CapApp-SPM/symlinks/
+
+# Native build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+ios/App/build/
+ios/App/Pods/
+ios/DerivedData/

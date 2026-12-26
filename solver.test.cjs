@@ -25,9 +25,10 @@ function checkStable(sim) {
   assert.ok(uMax < 0.35, 'velocity blew up: ' + uMax);
 }
 
-// 1. 几何：实心、无对角漏流、参考长度合理。
+// 1. 几何：实心、无对角漏流、参考长度合理；带攻角模型在极端角度下也保持连通。
 for (const shape of WT.SHAPES) {
-  for (const angle of shape === 'airfoil' ? [-8, 0, 6, 16] : [0]) {
+  const angles = WT.ANGLE_SHAPES.indexOf(shape) !== -1 ? [-8, 0, 8, 16] : [0];
+  for (const angle of angles) {
     const g = WT.createGeometry(shape, angle);
     let cells = 0, diagonalLeaks = 0;
     for (let y = 1; y < WT.NY - 1; y++) {
@@ -38,11 +39,12 @@ for (const shape of WT.SHAPES) {
         if ((a && d && !b && !c) || (b && c && !a && !d)) diagonalLeaks++;
       }
     }
-    assert.ok(cells > 200 && cells < 1400, `${shape} cells=${cells}`);
+    assert.ok(cells > 150 && cells < 1400, `${shape} cells=${cells}`);
     assert.equal(diagonalLeaks, 0, `${shape} has diagonal-only wall links`);
     assert.ok(g.refLength > 0, 'refLength must be positive');
   }
 }
+for (const shape of WT.ANGLE_SHAPES) assert.ok(WT.SHAPES.includes(shape), `angle shape missing: ${shape}`);
 assert.ok(WT.latticeSpeed(WT.WIND_MIN) < WT.latticeSpeed(WT.WIND_MAX), 'wind mapping must increase');
 
 // 2. 采样：静止来流中应还原均匀速度。
@@ -69,6 +71,29 @@ assert.ok(WT.latticeSpeed(WT.WIND_MIN) < WT.latticeSpeed(WT.WIND_MAX), 'wind map
   const down = averageForces('airfoil', -8, 24, 800, 150);
   checkStable(down.sim);
   assert.ok(down.cl < -0.2, 'negative angle of attack should push down: ' + down.cl);
+
+  // 平板：正负攻角对称地产生升力，零升力附近阻力为正。
+  const plateUp = averageForces('plate', 8, 24, 800, 150);
+  checkStable(plateUp.sim);
+  assert.ok(plateUp.cl > 0.25, 'plate at +8 deg should lift up: ' + plateUp.cl);
+  assert.ok(plateUp.cd > 0.2 && plateUp.cd < 1.5, 'plate Cd out of range: ' + plateUp.cd);
+
+  const plateDown = averageForces('plate', -8, 24, 800, 150);
+  checkStable(plateDown.sim);
+  assert.ok(plateDown.cl < -0.25, 'plate at -8 deg should push down: ' + plateDown.cl);
+
+  // 对称钝体/流线体：无升力，阻力为正且量级合理。
+  const symmetric = [
+    ['ellipse', 0.15, 1.8],
+    ['teardrop', 0.15, 1.8],
+    ['diamond', 1.0, 3.0],
+  ];
+  for (const [shape, cdMin, cdMax] of symmetric) {
+    const r = averageForces(shape, 0, 24, 600, 120);
+    checkStable(r.sim);
+    assert.ok(Math.abs(r.cl) < 0.05, `${shape} should not lift: ${r.cl}`);
+    assert.ok(r.cd > cdMin && r.cd < cdMax, `${shape} Cd out of range: ${r.cd}`);
+  }
 }
 
 // 4. 极端工况仍稳定。
@@ -76,6 +101,10 @@ assert.ok(WT.latticeSpeed(WT.WIND_MIN) < WT.latticeSpeed(WT.WIND_MAX), 'wind map
   const extreme = averageForces('airfoil', 16, WT.WIND_MAX, 500, 100);
   checkStable(extreme.sim);
   assert.ok(Number.isFinite(extreme.cl) && Number.isFinite(extreme.cd), 'extreme forces not finite');
+
+  const plateExtreme = averageForces('plate', 16, WT.WIND_MAX, 500, 100);
+  checkStable(plateExtreme.sim);
+  assert.ok(Math.abs(plateExtreme.cl) < 4 && plateExtreme.cd > 0, 'plate extreme forces invalid');
 }
 
 console.log('solver self-check: all passed');

@@ -5,7 +5,7 @@
   if (!WT) return;
 
   const $ = function (id) { return document.getElementById(id); };
-  const SHAPE_LABEL = { airfoil: 'NACA 2412 翼型', cylinder: '圆柱', square: '方形', car: '汽车' };
+  const SHAPE_LABEL = { airfoil: 'NACA 2412 翼型', plate: '矩形平板', ellipse: '椭圆', teardrop: '水滴', cylinder: '圆柱', square: '方形', diamond: '菱形', car: '汽车' };
   const MIN_SUBSTEPS = 3;
   const MAX_SUBSTEPS = 5;
   const MAX_TICKS = 2;
@@ -67,17 +67,21 @@
     return (deg > 0 ? '+' : '') + deg + '°';
   }
 
+  function hasAngle(shape) {
+    return WT.ANGLE_SHAPES.indexOf(shape) !== -1;
+  }
+
   function updateStaticUI() {
-    const isAirfoil = state.shape === 'airfoil';
+    const adjustable = hasAngle(state.shape);
     $('metaObject').textContent = SHAPE_LABEL[state.shape];
-    $('metaAngle').textContent = isAirfoil ? formatAngle(state.angle) : '—';
+    $('metaAngle').textContent = adjustable ? formatAngle(state.angle) : '—';
     $('metaSpeed').textContent = state.wind + ' m/s';
     $('flowChip').textContent = '来流 ' + state.wind + ' m/s';
     $('speedOut').textContent = state.wind + ' m/s';
-    $('aoaOut').textContent = isAirfoil ? formatAngle(state.angle) : '—';
-    $('aoaNote').hidden = isAirfoil;
-    $('aoa').disabled = !isAirfoil;
-    $('aoaRow').classList.toggle('is-disabled', !isAirfoil);
+    $('aoaOut').textContent = adjustable ? formatAngle(state.angle) : '—';
+    $('aoaNote').hidden = adjustable;
+    $('aoa').disabled = !adjustable;
+    $('aoaRow').classList.toggle('is-disabled', !adjustable);
     document.querySelectorAll('.model-btn').forEach(function (btn) {
       btn.setAttribute('aria-pressed', String(btn.dataset.shape === state.shape));
     });
@@ -214,6 +218,12 @@
   }
 
   function tracePrimitive(prim, sx, sy) {
+    if (prim.type === 'ellipse') {
+      ctx.moveTo((prim.cx + prim.rx) * sx, prim.cy * sy);
+      ctx.ellipse(prim.cx * sx, prim.cy * sy, prim.rx * sx, prim.ry * sy, 0, 0, Math.PI * 2);
+      ctx.closePath();
+      return;
+    }
     if (prim.type === 'circle') {
       ctx.moveTo((prim.cx + prim.r) * sx, prim.cy * sy);
       ctx.arc(prim.cx * sx, prim.cy * sy, prim.r * sx, 0, Math.PI * 2);
@@ -326,7 +336,7 @@
     // 金属质感主体
     ctx.beginPath();
     for (let i = 0; i < bodies.length; i++) tracePrimitive(bodies[i], sx, sy);
-    const grad = ctx.createLinearGradient(0, (WT.PIVOT_Y - 14) * sy, 0, (WT.PIVOT_Y + 14) * sy);
+    const grad = ctx.createLinearGradient(0, (WT.PIVOT_Y - 16) * sy, 0, (WT.PIVOT_Y + 16) * sy);
     grad.addColorStop(0, '#ffffff');
     grad.addColorStop(0.42, '#dbe6ee');
     grad.addColorStop(0.8, '#9db1c2');
@@ -461,7 +471,7 @@
   function selectShape(shape) {
     if (state.shape === shape) return;
     state.shape = shape;
-    geometry = WT.createGeometry(shape, shape === 'airfoil' ? state.angle : 0);
+    geometry = WT.createGeometry(shape, state.angle);
     updateStaticUI();
     resetSim();
   }
@@ -481,13 +491,13 @@
     });
     $('aoa').addEventListener('change', function (e) {
       state.angle = Number(e.target.value);
-      if (state.shape !== 'airfoil') return;
-      geometry = WT.createGeometry('airfoil', state.angle);
+      if (!hasAngle(state.shape)) return;
+      geometry = WT.createGeometry(state.shape, state.angle);
       resetSim();
     });
     $('toggleBtn').addEventListener('click', function () { setRunning(!state.running); });
     $('resetBtn').addEventListener('click', function () {
-      geometry = WT.createGeometry(state.shape, state.shape === 'airfoil' ? state.angle : 0);
+      geometry = WT.createGeometry(state.shape, state.angle);
       resetSim();
     });
     document.addEventListener('keydown', function (e) {

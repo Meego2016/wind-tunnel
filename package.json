@@ -1,0 +1,26 @@
+{
+  "name": "wind-tunnel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive 2D wind tunnel simulator (LBM) for web, desktop, Android and iOS",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "sync:web": "node scripts/prepare-web.mjs",
+    "test": "node solver.test.cjs",
+    "desktop": "npm run sync:web && install-electron && electron .",
+    "desktop:pack": "npm run sync:web && install-electron && electron-packager . WindTunnel --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=\"^/(node_modules|android|ios|\\.git|dist|scripts|assets|README\\.md|solver\\.test\\.cjs)(/|$)\"",
+    "cap:sync": "npm run sync:web && cap sync",
+    "android": "npm run sync:web && cap sync android && cap open android",
+    "ios": "npm run sync:web && cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}
