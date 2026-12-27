@@ -1,6 +1,6 @@
 {
   "name": "wind-tunnel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Interactive 2D wind tunnel simulator (LBM) for web, desktop, Android and iOS",
   "license": "MIT",
