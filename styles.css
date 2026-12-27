@@ -778,10 +778,6 @@ kbd {
   .panel {
     padding: 20px 22px;
   }
-
-  .models {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
@@ -879,10 +875,6 @@ kbd {
     gap: 15px;
     padding: 18px;
     border-radius: 22px;
-  }
-
-  .models {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .model-btn {

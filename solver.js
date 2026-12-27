@@ -332,9 +332,9 @@
   }
 
   return {
-    NX: NX, NY: NY, WALL: WALL, BODY: BODY, TAU: TAU, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
-    WIND_MIN: WIND_MIN, WIND_MAX: WIND_MAX, SHAPES: SHAPES, ANGLE_SHAPES: ANGLE_SHAPES, REF_LENGTH: REF_LENGTH,
-    latticeSpeed: latticeSpeed, createGeometry: createGeometry, insidePrimitive: insidePrimitive,
+    NX: NX, NY: NY, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
+    WIND_MIN: WIND_MIN, WIND_MAX: WIND_MAX, SHAPES: SHAPES, ANGLE_SHAPES: ANGLE_SHAPES,
+    latticeSpeed: latticeSpeed, createGeometry: createGeometry,
     createSimulation: createSimulation, configure: configure, step: step, sampleVelocity: sampleVelocity,
   };
 });
