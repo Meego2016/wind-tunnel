@@ -5,7 +5,8 @@
   if (!WT) return;
 
   const $ = function (id) { return document.getElementById(id); };
-  const SHAPE_LABEL = { airfoil: 'NACA 2412 翼型', plate: '矩形平板', ellipse: '椭圆', teardrop: '水滴', cylinder: '圆柱', square: '方形', diamond: '菱形', car: '汽车' };
+  const SHAPE_LABEL = { airfoil: 'NACA 2412 翼型', plate: '矩形平板', ellipse: '椭圆', teardrop: '水滴', cylinder: '圆柱', square: '方形', diamond: '菱形', car: '汽车', custom: '自定义模型' };
+  const DRAW_MIN_POINTS = 3;
   const MIN_SUBSTEPS = 3;
   const MAX_SUBSTEPS = 5;
   const MAX_TICKS = 2;
@@ -25,6 +26,7 @@
   let substeps = MAX_SUBSTEPS, slowTicks = 0;
   let W = 0, H = 0, DPR = 1;
   let needsRender = true;
+  let drawing = false, customPoints = [], customGeometry = null, resumeAfterDraw = false;
 
   const canvas = $('tunnel');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -63,6 +65,20 @@
   const particles = [];
   for (let i = 0; i < SMOKE_COUNT; i++) particles.push({ x: 1, y: 2, age: 0 });
 
+  // 风速越高，视觉节奏越快：烟流推进、拖尾消散与状态灯脉冲共用同一倍率。
+  function windScale() {
+    return 0.6 + (state.wind - WT.WIND_MIN) / (WT.WIND_MAX - WT.WIND_MIN);
+  }
+
+  function updateWindEffects() {
+    document.documentElement.style.setProperty('--pulse', (2.4 / windScale()).toFixed(2) + 's');
+  }
+
+  function currentGeometry() {
+    if (state.shape === 'custom') return customGeometry || geometry;
+    return WT.createGeometry(state.shape, state.angle);
+  }
+
   function formatAngle(deg) {
     return (deg > 0 ? '+' : '') + deg + '°';
   }
@@ -89,6 +105,7 @@
       const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
       input.style.setProperty('--pct', pct + '%');
     });
+    updateWindEffects();
   }
 
   function updateReadouts() {
@@ -179,7 +196,7 @@
     pc.setTransform(1, 0, 0, 1, 0, 0);
     pc.globalAlpha = 1;
     pc.globalCompositeOperation = 'destination-out';
-    pc.fillStyle = 'rgba(0,0,0,' + TRAIL_FADE + ')';
+    pc.fillStyle = 'rgba(0,0,0,' + (TRAIL_FADE * windScale()) + ')';
     pc.fillRect(0, 0, pw, ph);
 
     pc.globalCompositeOperation = 'lighter';
@@ -374,6 +391,30 @@
     ctx.restore();
   }
 
+  function drawDraft() {
+    const sx = W / WT.NX, sy = H / WT.NY, k = Math.max(3, 4 * W / 1000);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 208, 138, 0.95)';
+    ctx.fillStyle = '#ffd08a';
+    ctx.lineWidth = Math.max(1.5, 2 * W / 1000);
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    for (let i = 0; i < customPoints.length; i++) {
+      const p = customPoints[i];
+      if (i === 0) ctx.moveTo(p[0] * sx, p[1] * sy); else ctx.lineTo(p[0] * sx, p[1] * sy);
+    }
+    if (customPoints.length > 2) ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < customPoints.length; i++) {
+      const p = customPoints[i];
+      ctx.beginPath();
+      ctx.arc(p[0] * sx, p[1] * sy, k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function render() {
     if (!W || !H) return;
     const cells = WT.NX * WT.NY;
@@ -406,6 +447,7 @@
 
     drawWalls();
     drawObject();
+    if (drawing) drawDraft();
   }
 
   function resize() {
@@ -441,7 +483,7 @@
           fySum += sim.fy;
         }
         updateForces(n);
-        updateSmoke(n);
+        updateSmoke(n * windScale());
         // 单帧计算超预算时逐级减少子步，优先保住帧率；重置流场后恢复满档。
         if (performance.now() - t0 > 12) {
           if (++slowTicks >= 6 && substeps > MIN_SUBSTEPS) { substeps--; slowTicks = 0; }
@@ -468,7 +510,43 @@
     requestAnimationFrame(frame);
   }
 
+  function startDrawing() {
+    resumeAfterDraw = state.running;
+    setRunning(false);
+    drawing = true;
+    customPoints = [];
+    $('drawHint').textContent = '点击画布添加顶点，双击完成（至少 3 点）';
+    $('drawHint').hidden = false;
+    canvas.classList.add('is-drawing');
+    needsRender = true;
+  }
+
+  function stopDrawing(apply) {
+    if (!drawing) return;
+    if (apply && customPoints.length < DRAW_MIN_POINTS) {
+      $('drawHint').textContent = '至少需要 3 个顶点，继续点击画布';
+      return;
+    }
+    drawing = false;
+    $('drawHint').hidden = true;
+    canvas.classList.remove('is-drawing');
+    if (apply) {
+      customGeometry = WT.createCustomGeometry(customPoints);
+      geometry = customGeometry;
+      resetSim();
+    }
+    if (resumeAfterDraw) setRunning(true);
+    needsRender = true;
+  }
+
   function selectShape(shape) {
+    if (drawing) stopDrawing(false);
+    if (shape === 'custom') {
+      state.shape = 'custom';
+      updateStaticUI();
+      startDrawing();
+      return;
+    }
     if (state.shape === shape) return;
     state.shape = shape;
     geometry = WT.createGeometry(shape, state.angle);
@@ -492,14 +570,24 @@
     $('aoa').addEventListener('change', function (e) {
       state.angle = Number(e.target.value);
       if (!hasAngle(state.shape)) return;
-      geometry = WT.createGeometry(state.shape, state.angle);
+      geometry = currentGeometry();
       resetSim();
     });
     $('toggleBtn').addEventListener('click', function () { setRunning(!state.running); });
     $('resetBtn').addEventListener('click', function () {
-      geometry = WT.createGeometry(state.shape, state.angle);
+      geometry = currentGeometry();
       resetSim();
     });
+    canvas.addEventListener('pointerdown', function (e) {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      customPoints.push([
+        Math.max(1, Math.min(WT.NX - 1, (e.clientX - rect.left) / rect.width * WT.NX)),
+        Math.max(1, Math.min(WT.NY - 1, (e.clientY - rect.top) / rect.height * WT.NY)),
+      ]);
+      needsRender = true;
+    });
+    canvas.addEventListener('dblclick', function () { stopDrawing(true); });
     document.addEventListener('keydown', function (e) {
       if (e.code !== 'Space' && e.key !== ' ') return;
       const t = e.target;

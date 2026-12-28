@@ -150,10 +150,7 @@
     }
   }
 
-  function createGeometry(shape, angleDeg) {
-    if (SHAPES.indexOf(shape) === -1) throw new Error('unknown shape: ' + shape);
-    const angle = ANGLE_SHAPES.indexOf(shape) !== -1 ? Number(angleDeg) || 0 : 0;
-    const primitives = geometryPrimitives(shape, angle);
+  function maskFromPrimitives(primitives) {
     const mask = new Uint8Array(CELLS);
     for (let y = 1; y < NY - 1; y++) {
       for (let x = 1; x < NX - 1; x++) {
@@ -164,7 +161,24 @@
       }
     }
     bridgeDiagonals(mask);
-    return { shape: shape, angle: angle, primitives: primitives, mask: mask, refLength: REF_LENGTH[shape] };
+    return mask;
+  }
+
+  function createGeometry(shape, angleDeg) {
+    if (SHAPES.indexOf(shape) === -1) throw new Error('unknown shape: ' + shape);
+    const angle = ANGLE_SHAPES.indexOf(shape) !== -1 ? Number(angleDeg) || 0 : 0;
+    const primitives = geometryPrimitives(shape, angle);
+    return { shape: shape, angle: angle, primitives: primitives, mask: maskFromPrimitives(primitives), refLength: REF_LENGTH[shape] };
+  }
+
+  // 用户手绘的闭合多边形；points 用网格坐标，参考长度取水平跨度。
+  function createCustomGeometry(points) {
+    if (!points || points.length < 3) throw new Error('custom shape needs at least 3 points');
+    const pts = points.map(function (p) { return [Number(p[0]), Number(p[1])]; });
+    let minX = Infinity, maxX = -Infinity;
+    for (let i = 0; i < pts.length; i++) { minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]); }
+    const primitives = [{ type: 'poly', points: pts, tone: 'body' }];
+    return { shape: 'custom', angle: 0, primitives: primitives, mask: maskFromPrimitives(primitives), refLength: Math.max(1, maxX - minX) };
   }
 
   function setEquilibrium(f, b, rho, ux, uy) {
@@ -334,7 +348,7 @@
   return {
     NX: NX, NY: NY, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
     WIND_MIN: WIND_MIN, WIND_MAX: WIND_MAX, SHAPES: SHAPES, ANGLE_SHAPES: ANGLE_SHAPES,
-    latticeSpeed: latticeSpeed, createGeometry: createGeometry,
+    latticeSpeed: latticeSpeed, createGeometry: createGeometry, createCustomGeometry: createCustomGeometry,
     createSimulation: createSimulation, configure: configure, step: step, sampleVelocity: sampleVelocity,
   };
 });

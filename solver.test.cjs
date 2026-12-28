@@ -107,4 +107,28 @@ assert.ok(WT.latticeSpeed(WT.WIND_MIN) < WT.latticeSpeed(WT.WIND_MAX), 'wind map
   assert.ok(Math.abs(plateExtreme.cl) < 4 && plateExtreme.cd > 0, 'plate extreme forces invalid');
 }
 
+// 5. 自定义多边形：参考长度取水平跨度，几何连通且解算稳定。
+{
+  const pts = [[45, 35], [95, 35], [95, 65], [70, 58], [45, 65]];
+  const g = WT.createCustomGeometry(pts);
+  assert.equal(g.shape, 'custom');
+  assert.equal(g.refLength, 50);
+  let cells = 0, diagonalLeaks = 0;
+  for (let y = 1; y < WT.NY - 1; y++) {
+    for (let x = 1; x < WT.NX - 1; x++) {
+      const i = y * WT.NX + x;
+      if (g.mask[i]) cells++;
+      const a = g.mask[i], b = g.mask[i + 1], c = g.mask[i + WT.NX], d = g.mask[i + WT.NX + 1];
+      if ((a && d && !b && !c) || (b && c && !a && !d)) diagonalLeaks++;
+    }
+  }
+  assert.ok(cells > 150, 'custom shape has too few cells: ' + cells);
+  assert.equal(diagonalLeaks, 0, 'custom shape has diagonal-only wall links');
+  const sim = WT.createSimulation();
+  WT.configure(sim, g, WT.latticeSpeed(36));
+  for (let s = 0; s < 300; s++) WT.step(sim);
+  checkStable(sim);
+  assert.throws(function () { WT.createCustomGeometry([[1, 1], [2, 2]]); });
+}
+
 console.log('solver self-check: all passed');

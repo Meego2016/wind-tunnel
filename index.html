@@ -52,6 +52,7 @@
             </div>
             <span class="hint">白线为烟流示踪</span>
           </div>
+          <p class="draw-hint" id="drawHint" hidden>点击画布添加顶点，双击完成（至少 3 点）</p>
         </div>
         <div class="stage-meta">
           <div class="meta-item">
@@ -112,6 +113,17 @@
                 <path d="M15 15.7h9.8"/>
               </svg>
               <span>汽车</span>
+            </button>
+            <button class="model-btn" type="button" data-shape="custom" aria-pressed="false">
+              <svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
+                <path d="M6 17 13 7l11 2 8 8-9 3Z" stroke-dasharray="3 2.5"/>
+                <circle cx="6" cy="17" r="1.6" fill="currentColor" stroke="none"/>
+                <circle cx="13" cy="7" r="1.6" fill="currentColor" stroke="none"/>
+                <circle cx="24" cy="9" r="1.6" fill="currentColor" stroke="none"/>
+                <circle cx="32" cy="17" r="1.6" fill="currentColor" stroke="none"/>
+                <circle cx="23" cy="20" r="1.6" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>自定义</span>
             </button>
           </div>
         </section>
