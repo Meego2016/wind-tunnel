@@ -7,6 +7,9 @@
   const $ = function (id) { return document.getElementById(id); };
   const SHAPE_LABEL = { airfoil: 'NACA 2412 翼型', plate: '矩形平板', ellipse: '椭圆', teardrop: '水滴', cylinder: '圆柱', square: '方形', diamond: '菱形', car: '汽车', custom: '自定义模型' };
   const DRAW_MIN_POINTS = 3;
+  const DRAW_MIN_DIST = 1.2;
+  const DRAW_MARGIN = 8;
+  const FLOW_MAX_MS = 60;
   const MIN_SUBSTEPS = 3;
   const MAX_SUBSTEPS = 5;
   const MAX_TICKS = 2;
@@ -419,7 +422,8 @@
     if (!W || !H) return;
     const cells = WT.NX * WT.NY;
     const ux = sim.ux, uy = sim.uy, u0 = sim.u0;
-    const inv = 1 / (1.8 * u0);
+    // 色带使用固定的 0–60 m/s 物理流速刻度，风速设置变化时整个流场明暗随之变化。
+    const inv = state.wind / (FLOW_MAX_MS * u0);
     for (let c = 0; c < cells; c++) {
       const o = c * 4;
       let t = Math.sqrt(ux[c] * ux[c] + uy[c] * uy[c]) * inv;
@@ -510,13 +514,19 @@
     requestAnimationFrame(frame);
   }
 
+  function updateDrawControls() {
+    $('drawUndo').disabled = customPoints.length === 0;
+    $('drawDone').disabled = customPoints.length < DRAW_MIN_POINTS;
+  }
+
   function startDrawing() {
     resumeAfterDraw = state.running;
     setRunning(false);
     drawing = true;
     customPoints = [];
-    $('drawHint').textContent = '点击画布添加顶点，双击完成（至少 3 点）';
+    $('drawHintText').textContent = '点击画布添加顶点（至少 3 点）';
     $('drawHint').hidden = false;
+    updateDrawControls();
     canvas.classList.add('is-drawing');
     needsRender = true;
   }
@@ -524,17 +534,22 @@
   function stopDrawing(apply) {
     if (!drawing) return;
     if (apply && customPoints.length < DRAW_MIN_POINTS) {
-      $('drawHint').textContent = '至少需要 3 个顶点，继续点击画布';
+      $('drawHintText').textContent = '至少需要 3 个顶点，继续点击画布';
       return;
+    }
+    if (apply) {
+      try {
+        customGeometry = WT.createCustomGeometry(customPoints);
+      } catch (err) {
+        $('drawHintText').textContent = '模型无效：请绘制至少 3 个不共线的顶点';
+        return;
+      }
+      geometry = customGeometry;
     }
     drawing = false;
     $('drawHint').hidden = true;
     canvas.classList.remove('is-drawing');
-    if (apply) {
-      customGeometry = WT.createCustomGeometry(customPoints);
-      geometry = customGeometry;
-      resetSim();
-    }
+    if (apply) resetSim();
     if (resumeAfterDraw) setRunning(true);
     needsRender = true;
   }
@@ -563,6 +578,9 @@
       sim.u0 = WT.latticeSpeed(state.wind);
       updateStaticUI();
     });
+    $('speed').addEventListener('change', function () {
+      if (!drawing) resetSim();
+    });
     $('aoa').addEventListener('input', function (e) {
       state.angle = Number(e.target.value);
       updateStaticUI();
@@ -578,13 +596,24 @@
       geometry = currentGeometry();
       resetSim();
     });
+    $('drawUndo').addEventListener('click', function () {
+      if (!drawing || !customPoints.length) return;
+      customPoints.pop();
+      updateDrawControls();
+      needsRender = true;
+    });
+    $('drawDone').addEventListener('click', function () { stopDrawing(true); });
     canvas.addEventListener('pointerdown', function (e) {
       if (!drawing) return;
       const rect = canvas.getBoundingClientRect();
-      customPoints.push([
-        Math.max(1, Math.min(WT.NX - 1, (e.clientX - rect.left) / rect.width * WT.NX)),
-        Math.max(1, Math.min(WT.NY - 1, (e.clientY - rect.top) / rect.height * WT.NY)),
-      ]);
+      const p = [
+        Math.max(DRAW_MARGIN, Math.min(WT.NX - DRAW_MARGIN, (e.clientX - rect.left) / rect.width * WT.NX)),
+        Math.max(DRAW_MARGIN, Math.min(WT.NY - DRAW_MARGIN, (e.clientY - rect.top) / rect.height * WT.NY)),
+      ];
+      const last = customPoints[customPoints.length - 1];
+      if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < DRAW_MIN_DIST) return;
+      customPoints.push(p);
+      updateDrawControls();
       needsRender = true;
     });
     canvas.addEventListener('dblclick', function () { stopDrawing(true); });

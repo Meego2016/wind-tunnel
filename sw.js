@@ -1,7 +1,7 @@
 'use strict';
 
 // 发布新版本时递增 CACHE，旧缓存会在 activate 阶段清理。
-const CACHE = 'wind-tunnel-v1.0.2';
+const CACHE = 'wind-tunnel-v1.0.3';
 const APP_SHELL = [
   './index.html',
   './styles.css',

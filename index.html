@@ -46,13 +46,17 @@
           <div class="overlay overlay-bottom">
             <div class="legend" aria-hidden="true">
               <span class="legend-label">流速</span>
-              <span class="legend-end">低</span>
+              <span class="legend-end">0</span>
               <span class="legend-bar"></span>
-              <span class="legend-end">高</span>
+              <span class="legend-end">60 m/s</span>
             </div>
             <span class="hint">白线为烟流示踪</span>
           </div>
-          <p class="draw-hint" id="drawHint" hidden>点击画布添加顶点，双击完成（至少 3 点）</p>
+          <div class="draw-hint" id="drawHint" hidden>
+            <span id="drawHintText">点击画布添加顶点，双击或点「完成」（至少 3 点）</span>
+            <button type="button" id="drawUndo">撤销</button>
+            <button type="button" id="drawDone">完成</button>
+          </div>
         </div>
         <div class="stage-meta">
           <div class="meta-item">

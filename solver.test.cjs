@@ -129,6 +129,27 @@ assert.ok(WT.latticeSpeed(WT.WIND_MIN) < WT.latticeSpeed(WT.WIND_MAX), 'wind map
   for (let s = 0; s < 300; s++) WT.step(sim);
   checkStable(sim);
   assert.throws(function () { WT.createCustomGeometry([[1, 1], [2, 2]]); });
+
+  // 双击产生的重复顶点去重，共线/无实体格的退化多边形被拒绝。
+  const dup = WT.createCustomGeometry([[45, 35], [45, 35], [95, 35], [95, 65], [70, 58], [45, 65], [45, 35]]);
+  assert.equal(dup.primitives[0].points.length, 5, 'duplicate custom points should be removed');
+  assert.equal(dup.refLength, 50, 'custom refLength should use the larger span');
+  assert.throws(function () { WT.createCustomGeometry([[20, 20], [60, 20], [100, 20]]); });
+  assert.throws(function () { WT.createCustomGeometry([[20, 20], [20, 20], [20, 20]]); });
+  assert.throws(function () { WT.createCustomGeometry([[20, 20], [NaN, 30], [40, 40]]); });
+}
+
+// 6. 风速设置映射到不同的来流速度，低/高风速下流场速度明显不同。
+{
+  const low = WT.createSimulation();
+  WT.configure(low, WT.createGeometry('cylinder', 0), WT.latticeSpeed(WT.WIND_MIN));
+  const high = WT.createSimulation();
+  WT.configure(high, WT.createGeometry('cylinder', 0), WT.latticeSpeed(WT.WIND_MAX));
+  const outLow = [0, 0], outHigh = [0, 0];
+  WT.sampleVelocity(low, 10.5, 30.5, outLow);
+  WT.sampleVelocity(high, 10.5, 30.5, outHigh);
+  assert.ok(outHigh[0] > outLow[0] * 1.5, 'wind speed should change flow velocity');
+  assert.ok(outLow[0] > 0 && outHigh[0] < 0.2, 'lattice freestream out of range');
 }
 
 console.log('solver self-check: all passed');

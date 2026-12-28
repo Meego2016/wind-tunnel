@@ -171,14 +171,33 @@
     return { shape: shape, angle: angle, primitives: primitives, mask: maskFromPrimitives(primitives), refLength: REF_LENGTH[shape] };
   }
 
-  // 用户手绘的闭合多边形；points 用网格坐标，参考长度取水平跨度。
+  // 用户手绘的闭合多边形；points 用网格坐标，参考长度取水平与垂直跨度的较大者。
   function createCustomGeometry(points) {
     if (!points || points.length < 3) throw new Error('custom shape needs at least 3 points');
-    const pts = points.map(function (p) { return [Number(p[0]), Number(p[1])]; });
-    let minX = Infinity, maxX = -Infinity;
-    for (let i = 0; i < pts.length; i++) { minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]); }
+    const pts = [];
+    for (let i = 0; i < points.length; i++) {
+      const x = Number(points[i][0]), y = Number(points[i][1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('custom shape has invalid point');
+      const last = pts[pts.length - 1];
+      if (last && last[0] === x && last[1] === y) continue;
+      pts.push([x, y]);
+    }
+    if (pts.length > 1) {
+      const first = pts[0], last = pts[pts.length - 1];
+      if (first[0] === last[0] && first[1] === last[1]) pts.pop();
+    }
+    if (pts.length < 3) throw new Error('custom shape needs at least 3 distinct points');
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]);
+      minY = Math.min(minY, pts[i][1]); maxY = Math.max(maxY, pts[i][1]);
+    }
     const primitives = [{ type: 'poly', points: pts, tone: 'body' }];
-    return { shape: 'custom', angle: 0, primitives: primitives, mask: maskFromPrimitives(primitives), refLength: Math.max(1, maxX - minX) };
+    const mask = maskFromPrimitives(primitives);
+    let cells = 0;
+    for (let i = 0; i < CELLS; i++) if (mask[i]) cells++;
+    if (cells === 0) throw new Error('custom shape covers no grid cells');
+    return { shape: 'custom', angle: 0, primitives: primitives, mask: mask, refLength: Math.max(1, maxX - minX, maxY - minY) };
   }
 
   function setEquilibrium(f, b, rho, ux, uy) {

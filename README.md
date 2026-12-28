@@ -13,10 +13,10 @@ An interactive 2D wind tunnel powered by the D2Q9 lattice Boltzmann method (LBM)
 ### Features
 
 - 8 test models: NACA 2412 airfoil, rectangular flat plate, ellipse, teardrop, cylinder, square, diamond, and car
-- Draw your own polygon model: pick **Custom**, click the canvas to add vertices, then double-click to close and run it
+- Draw your own polygon model: pick **Custom**, click the canvas to add vertices, then use Undo / Done or double-click to close and run it
 - Angle of attack from -8° to +16° for the airfoil and flat plate
-- Velocity heatmap and 15 smoke-tracing lines
-- Wind speed from 8 to 36 m/s, with real-time estimates of lift coefficient `C_L` and drag coefficient `C_D`
+- Velocity heatmap on a fixed 0–60 m/s scale and 15 smoke-tracing lines
+- Wind speed from 8 to 36 m/s: changing the setting updates the flow field immediately, and the heatmap visibly brightens or darkens with flow speed; real-time estimates of lift coefficient `C_L` and drag coefficient `C_D`
 - Animation pace follows wind speed: smoke advection, trail fade and the status pulse speed up or slow down together
 - Pause / resume (Space), reset the flow field, and a responsive layout for mobile devices
 - PWA support: launch from the iOS Home Screen in a standalone window; a Service Worker caches core assets for offline use after a successful initial load
@@ -130,7 +130,7 @@ Requires Node.js. From the project root:
 npm test    # Runs node solver.test.cjs
 ```
 
-The checks cover geometry for all 8 models (no diagonal wall leaks), reference lengths, lift direction at positive and negative angles of attack for the airfoil and flat plate, near-zero lift and drag ranges for the cylinder / ellipse / teardrop / diamond, custom polygon geometry, and stability at the maximum wind speed. Automated UI tests are not included.
+The checks cover geometry for all 8 models (no diagonal wall leaks), reference lengths, lift direction at positive and negative angles of attack for the airfoil and flat plate, near-zero lift and drag ranges for the cylinder / ellipse / teardrop / diamond, custom polygon geometry (duplicate-vertex cleanup and rejection of degenerate shapes), wind-speed-to-flow-velocity mapping, and stability at the maximum wind speed. Automated UI tests are not included.
 
 ### Simulation limits
 
@@ -155,10 +155,10 @@ This is a 2D, incompressible, low-Reynolds-number qualitative demonstration. Lif
 ### 功能
 
 - 8 种测试模型：NACA 2412 翼型、矩形平板、椭圆、水滴、圆柱、方形、菱形、汽车
-- 自定义模型：点「自定义」，在画布上点击添加顶点，双击闭合后立即解算
+- 自定义模型：点「自定义」，在画布上点击添加顶点，用「撤销」「完成」或双击闭合后立即解算
 - 翼型与平板支持 -8°–+16° 攻角
-- 速度热力图与 15 条烟流示踪线
-- 风速 8–36 m/s；实时估算升力系数 `C_L` 与阻力系数 `C_D`
+- 固定 0–60 m/s 刻度的速度热力图与 15 条烟流示踪线
+- 风速 8–36 m/s：调整后流场立即按新风速重置，热力图整体明暗随流速变化；实时估算升力系数 `C_L` 与阻力系数 `C_D`
 - 动画节奏随风速变化：烟流推进、拖尾消散与状态灯脉冲同步加快或减慢
 - 暂停 / 继续（空格）、重置流场、移动端自适应布局
 - PWA：可添加到 iOS 主屏幕以独立窗口运行，首次成功加载并缓存核心资源后可离线使用
@@ -274,7 +274,7 @@ npm run ios    # macOS：同步 Web 资源并打开 Xcode
 npm test    # 即 node solver.test.cjs
 ```
 
-覆盖 8 种模型几何（无对角漏流）、参考长度、翼型与平板正负攻角升力方向、圆柱/椭圆/水滴/菱形零升力与阻力范围、自定义多边形几何，以及最大风速下的稳定性；不包含自动化界面测试。
+覆盖 8 种模型几何（无对角漏流）、参考长度、翼型与平板正负攻角升力方向、圆柱/椭圆/水滴/菱形零升力与阻力范围、自定义多边形几何（重复顶点去重与退化图形拒绝）、风速到流场速度的映射，以及最大风速下的稳定性；不包含自动化界面测试。
 
 ### 说明
 
